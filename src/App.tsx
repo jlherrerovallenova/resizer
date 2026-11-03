@@ -14,14 +14,18 @@ import { processImage, loadImage, getExtension } from './utils/resizer';
 import {
   Package,
   BookOpen,
+  Building2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 export function App() {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [activeImageId, setActiveImageId] = useState<string>('');
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>('idealista-min');
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>('fhd-1080p');
   const [isCustom, setIsCustom] = useState<boolean>(false);
   const [isPackModalOpen, setIsPackModalOpen] = useState<boolean>(false);
+  const [showPortalSimulator, setShowPortalSimulator] = useState<boolean>(false);
   const [isProcessingAll, setIsProcessingAll] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -35,18 +39,21 @@ export function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Resize settings (defaults tailored for Idealista logo 125x60)
+  // Universal Resize settings (default: 1920x1080 Full HD, JPG 90%)
   const [options, setOptions] = useState<ResizeOptions>({
-    width: 125,
-    height: 60,
+    width: 1920,
+    height: 1080,
     keepAspectRatio: true,
-    fitMode: 'contain',
+    fitMode: 'cover',
     paddingColor: 'transparent',
-    paddingPercent: 6,
-    format: 'image/png',
-    quality: 0.95,
-    sharpen: true,
+    paddingPercent: 0,
+    format: 'image/jpeg',
+    quality: 0.9,
+    sharpen: false,
     maintainExactDimensions: true,
+    rotation: 0,
+    flipHorizontal: false,
+    flipVertical: false,
   });
 
   const activeImage = images.find((img) => img.id === activeImageId);
@@ -110,6 +117,9 @@ export function App() {
     options.quality,
     options.sharpen,
     options.maxFileSizeKB,
+    options.rotation,
+    options.flipHorizontal,
+    options.flipVertical,
   ]);
 
   // Handle file selection
@@ -129,7 +139,7 @@ export function App() {
           originalWidth: img.naturalWidth || img.width,
           originalHeight: img.naturalHeight || img.height,
           originalSize: file.size,
-          originalFormat: file.type || 'image/png',
+          originalFormat: file.type || 'image/jpeg',
           previewUrl,
           isProcessing: true,
         });
@@ -144,8 +154,8 @@ export function App() {
         setActiveImageId(newItems[0].id);
       }
       addToast(
-        files.length === 1 ? 'Archivo cargado' : `${files.length} archivos cargados`,
-        'Listos para calibrar y exportar'
+        files.length === 1 ? 'Imagen cargada' : `${files.length} imágenes cargadas`,
+        'Selecciona dimensiones o convierte a otro formato'
       );
     }
   };
@@ -162,7 +172,13 @@ export function App() {
       fitMode: preset.recommendedFit || prev.fitMode,
       keepAspectRatio: preset.recommendedFit === 'contain',
     }));
-    addToast('Plantilla aplicada', `${preset.name} (${preset.width} × ${preset.height} px)`, 'info');
+
+    // If the user chooses a real estate preset, suggest the portal simulator
+    if (preset.category === 'inmobiliario') {
+      setShowPortalSimulator(true);
+    }
+
+    addToast('Resolución seleccionada', `${preset.name} (${preset.width} × ${preset.height} px)`, 'info');
   };
 
   const handleCustomClick = () => {
@@ -201,7 +217,7 @@ export function App() {
     link.click();
     document.body.removeChild(link);
 
-    addToast('Descarga iniciada', filename);
+    addToast('Archivo descargado', filename);
   };
 
   // Download batch zip
@@ -222,14 +238,14 @@ export function App() {
     const url = URL.createObjectURL(content);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Lote_Redimensionado_${options.width}x${options.height}.zip`;
+    link.download = `Lote_Procesado_${options.width}x${options.height}.${ext}.zip`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
     setIsProcessingAll(false);
-    addToast('Lote descargado', `Lote completo con ${images.length} imágenes en formato ZIP`);
+    addToast('Lote descargado', `Lote completo con ${images.length} imágenes comprimidas en ZIP`);
   };
 
   return (
@@ -240,33 +256,35 @@ export function App() {
       />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 w-full space-y-6">
-        {/* Asymmetric Editorial Hero Notice */}
+        {/* Core Universal Announcement Hero */}
         <div className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-6 shadow-[0_2px_12px_rgba(28,25,23,0.03)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
           <div className="space-y-1.5">
             <div className="flex items-center space-x-2.5">
               <span className="font-serif italic text-base font-medium text-[#C25E38]">
-                Protocolo de Calidad
+                Redimensionador Universal &middot; Conversor de Formatos
               </span>
               <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#F6F4EE] text-[#57534E] border border-[#E7E3D8]">
-                idealista/tools &middot; Fotocasa Pro
+                JPG &middot; PNG &middot; WebP &middot; AVIF &middot; ICO &middot; SVG
               </span>
             </div>
             <p className="text-xs text-[#57534E] max-w-3xl leading-relaxed">
-              Idealista requiere logotipos horizontales en tarjetón de al menos <strong>125 &times; 60 px</strong>.
-              Fotocasa emplea especificaciones apaisadas para la parrilla de resultados (<strong>160 &times; 80 px</strong>) y microsites (<strong>400 &times; 150 px</strong>).
-              El motor ejecuta un submuestreo progresivo por potencias para mantener la nitidez tipográfica sin halos ni pixelado.
+              Escala cualquier fotografía o imagen a cualquier resolución por píxeles o porcentaje, convierte entre formatos web modernos, ajusta la calidad y rota o voltea tus fotos.
+              Incluye también calibraciones preconfiguradas para pantallas, redes sociales y soportes especializados como portales inmobiliarios (Idealista y Fotocasa).
             </p>
           </div>
 
-          {images.length > 0 && (
-            <button
-              onClick={() => setIsPackModalOpen(true)}
-              className="shrink-0 px-4 py-2.5 rounded-xl bg-[#1C1917] hover:bg-[#2E2A27] text-[#F6F4EE] font-medium text-xs flex items-center space-x-2 shadow-xs cursor-pointer transition-all duration-200 active:scale-[0.98]"
-            >
-              <Package className="w-3.5 h-3.5 text-[#C25E38]" />
-              <span>Generar Dossier (.zip)</span>
-            </button>
-          )}
+          <div className="flex items-center space-x-2 shrink-0">
+            {images.length > 0 && (
+              <button
+                onClick={() => setIsPackModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-[#F6F4EE] hover:bg-[#EFECE3] text-[#1C1917] border border-[#D8D4C8] font-medium text-xs flex items-center space-x-1.5 cursor-pointer transition-all duration-200 active:scale-[0.98]"
+                title="Genera el pack completo de medidas para Idealista, Fotocasa y web"
+              >
+                <Package className="w-3.5 h-3.5 text-[#C25E38]" />
+                <span>Pack Portales (.zip)</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Empty state or workspace */}
@@ -287,9 +305,9 @@ export function App() {
               <Dropzone onFilesSelected={handleFilesSelected} compact />
             </div>
 
-            {/* Asymmetric 2-Column Creative Workbench */}
+            {/* Main Universal 2-Column Creative Workbench */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left Column: Preset Selector & Controls (5 Cols) */}
+              {/* Left Column: Preset Selector & Universal Controls (5 Cols) */}
               <div className="lg:col-span-5 space-y-6">
                 <PresetSelector
                   selectedPresetId={selectedPresetId}
@@ -306,7 +324,7 @@ export function App() {
                 />
               </div>
 
-              {/* Right Column: Preview Inspector & Portal Simulator (7 Cols) */}
+              {/* Right Column: Preview Inspector & Optional Portal Simulator (7 Cols) */}
               <div className="lg:col-span-7 space-y-6">
                 <PreviewInspector
                   originalUrl={activeImage?.previewUrl}
@@ -318,55 +336,82 @@ export function App() {
                   processedHeight={activeImage?.processedHeight}
                   processedSize={activeImage?.processedSize}
                   isProcessing={activeImage?.isProcessing}
-                  filename={activeImage?.name || 'logo.png'}
+                  filename={activeImage?.name || 'imagen.jpg'}
                   outputFormat={options.format}
                   onDownload={handleDownloadSingle}
                   onNotify={addToast}
                 />
 
-                <PortalSimulator
-                  processedUrl={activeImage?.processedUrl}
-                  logoWidth={activeImage?.processedWidth}
-                  logoHeight={activeImage?.processedHeight}
-                  portalName="idealista"
-                />
+                {/* Specialized Portal Simulator Toggle (Secondary Feature) */}
+                <div className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-4 shadow-[0_2px_12px_rgba(28,25,23,0.02)]">
+                  <button
+                    onClick={() => setShowPortalSimulator(!showPortalSimulator)}
+                    className="w-full flex items-center justify-between text-left cursor-pointer"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Building2 className="w-4 h-4 text-[#C25E38]" />
+                      <div>
+                        <span className="font-serif text-sm font-semibold text-[#1C1917]">
+                          Simulador de Portales Inmobiliarios (Idealista / Fotocasa)
+                        </span>
+                        <span className="text-[11px] text-[#78716C] block">
+                          Herramienta complementaria para comprobar logotipos en tarjetas de búsqueda
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-1 rounded-lg bg-[#F6F4EE] text-[#78716C]">
+                      {showPortalSimulator ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </div>
+                  </button>
+
+                  {showPortalSimulator && (
+                    <div className="mt-4 pt-4 border-t border-[#EFECE3] animate-fade-in">
+                      <PortalSimulator
+                        processedUrl={activeImage?.processedUrl}
+                        logoWidth={activeImage?.processedWidth}
+                        logoHeight={activeImage?.processedHeight}
+                        portalName="idealista"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Criterios Técnicos para Logotipos Inmobiliarios */}
+        {/* Criterios y Guía de Formatos */}
         <section className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-6 text-xs text-[#57534E] space-y-4 shadow-[0_2px_12px_rgba(28,25,23,0.02)]">
           <div className="flex items-center space-x-2 text-[#1C1917] font-semibold text-sm">
             <BookOpen className="w-4 h-4 text-[#C25E38]" />
-            <span className="font-serif text-base tracking-tight">Directrices Técnicas para Identidad Inmobiliaria</span>
+            <span className="font-serif text-base tracking-tight">Guía de Formatos y Optimización Gráfica</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
             <div className="bg-[#FBF9F5] p-4 rounded-xl border border-[#E7E3D8] space-y-1.5">
               <span className="text-[#1C1917] font-semibold block text-xs">
-                1. Fondo Transparente o Contenedor Sólido
+                1. ¿Cuándo usar WebP, JPG o PNG?
               </span>
               <p className="leading-relaxed text-[#78716C]">
-                En Idealista el fondo del tarjetón es blanco. Si el logotipo tiene tipografía blanca o clara, debe exportarse con fondo blanco puro o corporativo para evitar que las letras se vuelvan invisibles.
+                <strong>WebP</strong> reduce el peso un 30% frente a JPG con idéntica calidad y soporta transparencias. <strong>JPG</strong> es el estándar universal para fotos, y <strong>PNG</strong> es indispensable si necesitas transparencia sin pérdidas.
               </p>
             </div>
 
             <div className="bg-[#FBF9F5] p-4 rounded-xl border border-[#E7E3D8] space-y-1.5">
               <span className="text-[#1C1917] font-semibold block text-xs">
-                2. Política Estricta sobre Fotografías
+                2. Submuestreo Progresivo
               </span>
               <p className="leading-relaxed text-[#78716C]">
-                Fotocasa e Idealista penalizan o rechazan los anuncios cuyas fotos contengan marcas de agua o sellos comerciales sobreimpresos. El logotipo debe cargarse únicamente en el apartado corporativo de empresa.
+                Al reducir imágenes de alta resolución a medidas pequeñas, este motor aplica reducciones encadenadas por pasos para evitar bordes dentados y difuminados, manteniendo nítidos los detalles.
               </p>
             </div>
 
             <div className="bg-[#FBF9F5] p-4 rounded-xl border border-[#E7E3D8] space-y-1.5">
               <span className="text-[#1C1917] font-semibold block text-xs">
-                3. Submuestreo por Potencias
+                3. Portales Inmobiliarios (Especializado)
               </span>
               <p className="leading-relaxed text-[#78716C]">
-                La reducción en cascada previene la pérdida de contraste en caracteres de menos de 4 píxeles de altura, manteniendo identificable la marca de la agencia incluso en pantallas móviles.
+                Idealista exige logotipos rectangulares de al menos 125&times;60 px en su CRM. Fotocasa utiliza formatos de 160&times;80 px en parrilla. Puedes exportar el pack completo en ZIP desde la cabecera.
               </p>
             </div>
           </div>
@@ -377,17 +422,17 @@ export function App() {
       <footer className="border-t border-[#E7E3D8] bg-[#FDFCF9] py-4 mt-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#78716C] gap-2">
           <div className="flex items-center space-x-2">
-            <span className="font-serif font-semibold text-[#1C1917]">Atelier Resizer</span>
+            <span className="font-serif font-semibold text-[#1C1917]">Resizer Atelier</span>
             <span>&middot;</span>
-            <span>Edición y Calibración Gráfica Profesional</span>
+            <span>Redimensionado, Recorte y Conversión Universal de Imágenes</span>
           </div>
           <div className="font-mono text-[11px] text-[#A8A29E]">
-            Procesamiento 100% local en navegador &middot; Privado y confidencial
+            Procesamiento 100% local en navegador &middot; Sin servidores externos
           </div>
         </div>
       </footer>
 
-      {/* Pack Inmobiliario Modal */}
+      {/* Pack Inmobiliario Modal (Secondary Tool) */}
       <RealEstatePackModal
         isOpen={isPackModalOpen}
         onClose={() => setIsPackModalOpen(false)}

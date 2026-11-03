@@ -21,7 +21,7 @@ export function loadImage(fileOrBlob: File | Blob): Promise<HTMLImageElement> {
 
 /**
  * High-quality progressive step-down downscaling
- * Avoids browser aliasing / blurry text when reducing high-res logos to tiny dimensions (e.g. 125x60)
+ * Avoids browser aliasing / blurry text when reducing high-res images
  */
 function progressiveDownsample(
   source: HTMLImageElement | HTMLCanvasElement,
@@ -31,7 +31,6 @@ function progressiveDownsample(
   let curWidth = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
   let curHeight = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
 
-  // If we are scaling up or staying close, a single high-quality draw is best
   if (curWidth <= targetWidth * 2 && curHeight <= targetHeight * 2) {
     const canvas = document.createElement('canvas');
     canvas.width = targetWidth;
@@ -45,7 +44,6 @@ function progressiveDownsample(
     return canvas;
   }
 
-  // Intermediate offscreen canvas
   let intermediateCanvas = document.createElement('canvas');
   intermediateCanvas.width = curWidth;
   intermediateCanvas.height = curHeight;
@@ -56,7 +54,6 @@ function progressiveDownsample(
     ctx.drawImage(source, 0, 0, curWidth, curHeight);
   }
 
-  // Halve iteratively until we are within 2x of target
   while (curWidth * 0.5 >= targetWidth && curHeight * 0.5 >= targetHeight) {
     curWidth = Math.floor(curWidth * 0.5);
     curHeight = Math.floor(curHeight * 0.5);
@@ -73,7 +70,6 @@ function progressiveDownsample(
     intermediateCanvas = nextCanvas;
   }
 
-  // Final draw to exact target size
   const finalCanvas = document.createElement('canvas');
   finalCanvas.width = targetWidth;
   finalCanvas.height = targetHeight;
@@ -88,9 +84,9 @@ function progressiveDownsample(
 }
 
 /**
- * Applies a gentle unsharp mask to enhance small logo texts (like "INMOBILIARIA", contact numbers)
+ * Applies a gentle unsharp mask to enhance small texts and edges
  */
-function applySharpen(ctx: CanvasRenderingContext2D, width: number, height: number, amount: number = 0.25) {
+function applySharpen(ctx: CanvasRenderingContext2D, width: number, height: number, amount: number = 0.22) {
   try {
     const imgData = ctx.getImageData(0, 0, width, height);
     const data = imgData.data;
@@ -117,8 +113,41 @@ function applySharpen(ctx: CanvasRenderingContext2D, width: number, height: numb
     }
     ctx.putImageData(imgData, 0, 0);
   } catch (e) {
-    console.warn('Could not apply sharpen filter:', e);
+    console.warn('Filtro de nitidez no aplicable:', e);
   }
+}
+
+/**
+ * Generates an oriented/flipped canvas from source
+ */
+function getTransformedSource(
+  img: HTMLImageElement,
+  rotation: 0 | 90 | 180 | 270,
+  flipH: boolean,
+  flipV: boolean
+): HTMLCanvasElement {
+  const isSideways = rotation === 90 || rotation === 270;
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  const outW = isSideways ? srcH : srcW;
+  const outH = isSideways ? srcW : srcH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  ctx.save();
+  ctx.translate(outW / 2, outH / 2);
+  if (rotation !== 0) {
+    ctx.rotate((rotation * Math.PI) / 180);
+  }
+  ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.drawImage(img, -srcW / 2, -srcH / 2);
+  ctx.restore();
+
+  return canvas;
 }
 
 /**
@@ -168,7 +197,7 @@ async function createSvgBlob(dataUrl: string, width: number, height: number): Pr
 }
 
 /**
- * Main resize & convert processing function
+ * Main resize & convert processing function for ANY image
  */
 export async function processImage(
   imageSource: HTMLImageElement | File | Blob,
@@ -176,8 +205,16 @@ export async function processImage(
 ): Promise<{ blob: Blob; url: string; width: number; height: number; size: number }> {
   const img = imageSource instanceof HTMLImageElement ? imageSource : await loadImage(imageSource);
 
-  const origWidth = img.naturalWidth || img.width;
-  const origHeight = img.naturalHeight || img.height;
+  // Apply rotation and flips if any
+  const rotatedSource = getTransformedSource(
+    img,
+    options.rotation || 0,
+    options.flipHorizontal || false,
+    options.flipVertical || false
+  );
+
+  const origWidth = rotatedSource.width;
+  const origHeight = rotatedSource.height;
 
   let targetWidth = Math.max(1, Math.round(options.width));
   let targetHeight = Math.max(1, Math.round(options.height));
@@ -207,7 +244,7 @@ export async function processImage(
   let drawH = targetHeight;
 
   if (options.fitMode === 'stretch') {
-    const scaledCanvas = progressiveDownsample(img, targetWidth, targetHeight);
+    const scaledCanvas = progressiveDownsample(rotatedSource, targetWidth, targetHeight);
     ctx.drawImage(scaledCanvas, 0, 0, targetWidth, targetHeight);
   } else if (options.fitMode === 'cover') {
     const srcRatio = origWidth / origHeight;
@@ -231,12 +268,13 @@ export async function processImage(
     cropCanvas.height = sHeight;
     const cropCtx = cropCanvas.getContext('2d');
     if (cropCtx) {
-      cropCtx.drawImage(img, sX, sY, sWidth, sHeight, 0, 0, sWidth, sHeight);
+      cropCtx.drawImage(rotatedSource, sX, sY, sWidth, sHeight, 0, 0, sWidth, sHeight);
     }
 
     const scaled = progressiveDownsample(cropCanvas, targetWidth, targetHeight);
     ctx.drawImage(scaled, 0, 0, targetWidth, targetHeight);
   } else {
+    // 'contain'
     const paddingMultiplier = 1 - (options.paddingPercent || 0) * 0.02;
     const availableW = targetWidth * Math.max(0.2, paddingMultiplier);
     const availableH = targetHeight * Math.max(0.2, paddingMultiplier);
@@ -247,11 +285,11 @@ export async function processImage(
     drawX = Math.round((targetWidth - drawW) / 2);
     drawY = Math.round((targetHeight - drawH) / 2);
 
-    const scaled = progressiveDownsample(img, drawW, drawH);
+    const scaled = progressiveDownsample(rotatedSource, drawW, drawH);
     ctx.drawImage(scaled, drawX, drawY, drawW, drawH);
   }
 
-  if (options.sharpen || (targetWidth <= 250 && targetHeight <= 150)) {
+  if (options.sharpen) {
     applySharpen(ctx, targetWidth, targetHeight, 0.22);
   }
 
@@ -319,6 +357,6 @@ export function getExtension(format: OutputFormat): string {
     case 'image/x-icon': return 'ico';
     case 'image/svg+xml': return 'svg';
     case 'image/bmp': return 'bmp';
-    default: return 'png';
+    default: return 'jpg';
   }
 }

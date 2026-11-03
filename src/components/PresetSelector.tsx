@@ -16,36 +16,37 @@ export const PresetSelector: React.FC<PresetSelectorProps> = ({
   onCustomClick,
   isCustom,
 }) => {
-  const [activeTab, setActiveTab] = useState<'inmobiliario' | 'web' | 'redes'>('inmobiliario');
+  const [activeTab, setActiveTab] = useState<'general' | 'redes' | 'web' | 'inmobiliario'>('general');
 
   const filteredPresets = PRESETS.filter(p => p.category === activeTab);
 
   return (
     <div className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-5 shadow-[0_2px_12px_rgba(28,25,23,0.03)]">
-      {/* Header with Serif title */}
+      {/* Header with Serif title and Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#EFECE3]">
         <div>
           <h2 className="font-serif text-base font-semibold text-[#1C1917] tracking-tight">
-            Plantillas Oficiales Homologadas
+            Plantillas y Resoluciones
           </h2>
           <p className="text-xs text-[#78716C] mt-0.5">
-            Formatos ajustados a los requerimientos técnicos de cada plataforma
+            Selecciona un formato preconfigurado o ajusta libremente las medidas
           </p>
         </div>
 
-        {/* Tab segmented control */}
-        <div className="flex items-center space-x-1 bg-[#F6F4EE] p-1 rounded-xl border border-[#E7E3D8]">
+        {/* Categories Tab Bar */}
+        <div className="flex flex-wrap items-center gap-1 bg-[#F6F4EE] p-1 rounded-xl border border-[#E7E3D8]">
           {(
             [
-              { id: 'inmobiliario', label: 'Portales Inmobiliarios' },
-              { id: 'web', label: 'Web & Favicon' },
-              { id: 'redes', label: 'Redes' },
+              { id: 'general', label: 'Uso General' },
+              { id: 'redes', label: 'Redes Sociales' },
+              { id: 'web', label: 'Web & Favicons' },
+              { id: 'inmobiliario', label: 'Inmobiliario (Portales)' },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-200 cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-[#FDFCF9] text-[#1C1917] shadow-2xs font-semibold'
                   : 'text-[#78716C] hover:text-[#1C1917]'
@@ -58,7 +59,7 @@ export const PresetSelector: React.FC<PresetSelectorProps> = ({
       </div>
 
       {/* Preset cards grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[290px] overflow-y-auto pr-1">
         {filteredPresets.map((preset) => {
           const isSelected = selectedPresetId === preset.id && !isCustom;
           return (
@@ -103,7 +104,7 @@ export const PresetSelector: React.FC<PresetSelectorProps> = ({
           );
         })}
 
-        {/* Custom manual card */}
+        {/* Free Custom Card */}
         <button
           onClick={onCustomClick}
           className={`text-left p-3.5 rounded-xl border transition-all duration-200 cursor-pointer flex flex-col justify-between group ${
@@ -122,7 +123,7 @@ export const PresetSelector: React.FC<PresetSelectorProps> = ({
             </span>
           </div>
           <div className="text-[11px] text-[#78716C] mt-2 pt-1.5 border-t border-[#EFECE3]">
-            Configura anchura, altura o proporción personalizada
+            Ajusta anchura, altura y porcentaje libremente
           </div>
         </button>
       </div>

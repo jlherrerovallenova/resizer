@@ -57,6 +57,9 @@ export const RealEstatePackModal: React.FC<RealEstatePackModalProps> = ({
           quality: 0.95,
           sharpen: true,
           maintainExactDimensions: true,
+          rotation: 0,
+          flipHorizontal: false,
+          flipVertical: false,
         });
 
         if (item.presetId.startsWith('idealista')) {
@@ -76,7 +79,7 @@ export const RealEstatePackModal: React.FC<RealEstatePackModalProps> = ({
 
     const readmeContent = `DOSSIER DE LOGOTIPOS PARA PORTALES INMOBILIARIOS
 Agencia / Archivo: ${activeImage.name}
-Generado con Atelier Resizer
+Generado con Resizer Atelier
 
 ---
 01. IDEALISTA (idealista/tools)

@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Upload, Plus, Layers } from 'lucide-react';
+import { Upload, Plus, Image as ImageIcon } from 'lucide-react';
 
 interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -61,27 +61,63 @@ export const Dropzone: React.FC<DropzoneProps> = ({ onFilesSelected, compact = f
     }
   };
 
-  const loadDemoLogo = async () => {
-    const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
-      <g transform="translate(140, 140)">
-        <path d="M160 30 L40 140 L70 140 L70 290 L250 290 L250 140 L280 140 Z" fill="none" stroke="#1c1917" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
-        <line x1="160" y1="180" x2="160" y2="290" stroke="#1c1917" stroke-width="16" stroke-linecap="round"/>
-        <circle cx="250" cy="80" r="22" fill="#c25e38" />
-      </g>
-      <text x="470" y="245" font-family="'Newsreader', Georgia, serif" font-weight="600" font-size="74" fill="#1c1917" letter-spacing="1">
-        Áurea Living
-      </text>
-      <text x="475" y="315" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" font-size="26" fill="#c25e38" letter-spacing="10">
-        PROPIEDADES SELECTAS
-      </text>
-      <text x="475" y="360" font-family="'Plus Jakarta Sans', sans-serif" font-weight="400" font-size="18" fill="#78716c" letter-spacing="4">
-        MADRID &middot; BARCELONA &middot; VALENCIA
-      </text>
-    </svg>`;
+  const loadDemoPhoto = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1600;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    const blob = new Blob([svgString], { type: 'image/svg+xml' });
-    const file = new File([blob], 'logo_aurea_living.svg', { type: 'image/svg+xml' });
-    onFilesSelected([file]);
+    const sky = ctx.createLinearGradient(0, 0, 0, 1000);
+    sky.addColorStop(0, '#E8DFD1');
+    sky.addColorStop(0.5, '#F3ECE1');
+    sky.addColorStop(1, '#FFFDF8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 2400, 1600);
+
+    ctx.fillStyle = 'rgba(217, 119, 74, 0.25)';
+    ctx.beginPath();
+    ctx.arc(1700, 480, 220, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#292524';
+    ctx.beginPath();
+    ctx.moveTo(300, 1600);
+    ctx.lineTo(300, 700);
+    ctx.lineTo(1300, 400);
+    ctx.lineTo(1300, 1600);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#C25E38';
+    ctx.beginPath();
+    ctx.moveTo(1100, 1600);
+    ctx.lineTo(1100, 600);
+    ctx.lineTo(2100, 850);
+    ctx.lineTo(2100, 1600);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#E7E3D8';
+    for (let x = 450; x < 1200; x += 160) {
+      for (let y = 800; y < 1450; y += 140) {
+        ctx.fillRect(x, y, 90, 60);
+      }
+    }
+
+    ctx.fillStyle = '#FDFCF9';
+    ctx.font = '600 52px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Fotografía de Prueba · Arquitectura & Luz', 120, 180);
+    ctx.font = '400 28px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#78716C';
+    ctx.fillText('Resolución original: 2400 × 1600 px · Formato JPG', 120, 230);
+
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const file = new File([blob], 'foto_muestra_arquitectura_2400x1600.jpg', { type: 'image/jpeg' });
+        onFilesSelected([file]);
+      }
+    }, 'image/jpeg', 0.95);
   };
 
   if (compact) {
@@ -100,7 +136,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({ onFilesSelected, compact = f
           className="w-full flex items-center justify-center space-x-2 py-3 px-4 rounded-xl border border-dashed border-[#D8D4C8] bg-[#FDFCF9] hover:bg-[#F6F4EE] hover:border-[#1C1917] text-[#57534E] text-xs font-medium transition-all duration-200 cursor-pointer shadow-[0_1px_2px_rgba(28,25,23,0.03)]"
         >
           <Plus className="w-3.5 h-3.5 text-[#C25E38]" />
-          <span>Añadir otra imagen o logotipo al taller</span>
+          <span>Añadir más fotos o imágenes a la cola</span>
         </button>
       </div>
     );
@@ -127,23 +163,17 @@ export const Dropzone: React.FC<DropzoneProps> = ({ onFilesSelected, compact = f
             : 'border-[#D8D4C8] hover:border-[#A8A29E] hover:bg-[#FAF9F5]'
         }`}
       >
-        {/* Architectural registration crosshairs at corners */}
-        <div className="absolute top-3 left-3 text-[10px] font-mono text-[#D8D4C8] select-none pointer-events-none">+</div>
-        <div className="absolute top-3 right-3 text-[10px] font-mono text-[#D8D4C8] select-none pointer-events-none">+</div>
-        <div className="absolute bottom-3 left-3 text-[10px] font-mono text-[#D8D4C8] select-none pointer-events-none">+</div>
-        <div className="absolute bottom-3 right-3 text-[10px] font-mono text-[#D8D4C8] select-none pointer-events-none">+</div>
-
-        <div className="flex flex-col items-center max-w-md">
-          <div className="w-13 h-13 mb-4 rounded-2xl bg-[#F6F4EE] border border-[#E7E3D8] flex items-center justify-center text-[#1C1917] shadow-xs">
-            <Upload className="w-5 h-5 stroke-[1.75] text-[#C25E38]" />
+        <div className="flex flex-col items-center max-w-lg">
+          <div className="w-14 h-14 mb-4 rounded-2xl bg-[#F6F4EE] border border-[#E7E3D8] flex items-center justify-center text-[#1C1917] shadow-xs">
+            <Upload className="w-6 h-6 stroke-[1.75] text-[#C25E38]" />
           </div>
 
-          <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#1C1917] mb-1.5 tracking-tight">
-            Deposita aquí tu archivo maestro o logotipo
+          <h3 className="font-serif text-2xl font-semibold text-[#1C1917] mb-1.5 tracking-tight">
+            Arrastra cualquier foto o imagen aquí
           </h3>
-          <p className="text-xs text-[#78716C] mb-6 leading-relaxed">
-            Acepta vectores y mapas de bits de cualquier resolución: SVG, PNG, JPG, WebP, AVIF o ICO.
-            También puedes pulsar <kbd className="px-1.5 py-0.5 rounded bg-[#EFECE3] text-[#44403C] text-[11px] border border-[#D8D4C8] font-mono">Ctrl + V</kbd>.
+          <p className="text-xs text-[#78716C] mb-6 leading-relaxed max-w-md">
+            Redimensiona a cualquier resolución, cambia el formato (WebP, JPG, PNG, AVIF, ICO) y optimiza el peso de tus archivos.
+            Admite procesamiento individual o en lote. Pega también con <kbd className="px-1.5 py-0.5 rounded bg-[#EFECE3] text-[#44403C] text-[11px] border border-[#D8D4C8] font-mono">Ctrl + V</kbd>.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -151,18 +181,18 @@ export const Dropzone: React.FC<DropzoneProps> = ({ onFilesSelected, compact = f
               type="button"
               className="px-5 py-2.5 rounded-xl bg-[#1C1917] hover:bg-[#2E2A27] text-[#F6F4EE] font-medium text-xs transition-all duration-200 shadow-xs cursor-pointer active:scale-[0.98]"
             >
-              Explorar archivos locales
+              Seleccionar imágenes del ordenador
             </button>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                loadDemoLogo();
+                loadDemoPhoto();
               }}
               className="px-4 py-2.5 rounded-xl bg-[#F6F4EE] hover:bg-[#EFECE3] text-[#44403C] font-medium text-xs transition-all duration-200 border border-[#D8D4C8] flex items-center space-x-2 cursor-pointer shadow-2xs"
             >
-              <Layers className="w-3.5 h-3.5 text-[#C25E38]" />
-              <span>Cargar muestra editorial</span>
+              <ImageIcon className="w-3.5 h-3.5 text-[#C25E38]" />
+              <span>Cargar foto de muestra</span>
             </button>
           </div>
         </div>
