@@ -1,7 +1,8 @@
 import React from 'react';
 import type { ImageItem } from '../types';
 import { formatBytes } from '../utils/resizer';
-import { Trash2, Archive, Film } from 'lucide-react';
+import { Trash2, Archive, X } from 'lucide-react';
+import { Dropzone } from './Dropzone';
 
 interface BatchListProps {
   items: ImageItem[];
@@ -10,6 +11,7 @@ interface BatchListProps {
   onRemove: (id: string) => void;
   onClearAll: () => void;
   onDownloadAllZip: () => void;
+  onFilesSelected: (files: File[]) => void;
   isProcessingAll?: boolean;
 }
 
@@ -20,88 +22,85 @@ export const BatchList: React.FC<BatchListProps> = ({
   onRemove,
   onClearAll,
   onDownloadAllZip,
+  onFilesSelected,
   isProcessingAll,
 }) => {
   if (items.length === 0) return null;
 
   return (
-    <div className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-4 shadow-[0_2px_12px_rgba(28,25,23,0.03)]">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <Film className="w-3.5 h-3.5 text-[#C25E38]" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#78716C]">
-            Tira de Archivos ({items.length})
-          </h3>
-        </div>
+    <div className="border-t border-gray-200 bg-white px-4 py-2.5 shrink-0">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+          Cola de archivos ({items.length})
+        </span>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           {items.length > 1 && (
             <button
+              type="button"
               onClick={onDownloadAllZip}
               disabled={isProcessingAll}
-              className="flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-[#1C1917] text-[#F6F4EE] hover:bg-[#2E2A27] shadow-2xs transition-all duration-150 cursor-pointer active:scale-[0.98]"
+              className="h-7 px-2.5 rounded-md text-xs font-medium bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Archive className="w-3.5 h-3.5 text-[#C25E38]" />
-              <span>Descargar Lote (.zip)</span>
+              <Archive className="w-3.5 h-3.5" />
+              <span>{isProcessingAll ? 'Generando ZIP…' : 'Descargar lote (.zip)'}</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={onClearAll}
-            className="text-xs text-[#78716C] hover:text-[#1C1917] px-2 py-1 rounded transition-colors cursor-pointer"
+            className="h-7 px-2 rounded-md text-xs text-gray-500 hover:text-gray-900 hover:bg-gray-100 flex items-center gap-1 transition-colors cursor-pointer"
           >
-            Limpiar tira
+            <Trash2 className="w-3 h-3" />
+            <span>Vaciar</span>
           </button>
         </div>
       </div>
 
-      <div className="flex items-center space-x-2.5 overflow-x-auto pb-1">
+      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <Dropzone onFilesSelected={onFilesSelected} compact />
+
         {items.map((item) => {
           const isActive = item.id === activeId;
           return (
             <div
               key={item.id}
               onClick={() => onSelect(item.id)}
-              className={`group shrink-0 w-46 p-2 rounded-xl border transition-all duration-200 cursor-pointer relative flex flex-col justify-between ${
+              className={`group shrink-0 w-48 h-14 px-2 rounded-lg border transition-all cursor-pointer relative flex items-center gap-2.5 ${
                 isActive
-                  ? 'border-[#1C1917] bg-[#F7F4EB] shadow-[0_2px_8px_rgba(28,25,23,0.06)]'
-                  : 'border-[#E7E3D8] bg-[#FDFCF9] hover:border-[#B6B0A2] hover:bg-[#FAF9F5]'
+                  ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600/20'
+                  : 'border-gray-200 bg-white hover:border-gray-300'
               }`}
             >
-              <div className="flex items-center space-x-2.5 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-transparency-grid border border-[#E7E3D8] flex items-center justify-center overflow-hidden shrink-0">
-                  <img
-                    src={item.processedUrl || item.previewUrl}
-                    alt={item.name}
-                    className="max-w-full max-h-full object-contain"
-                  />
+              <div className="w-10 h-10 rounded-md bg-transparency-grid border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                <img
+                  src={item.processedUrl || item.previewUrl}
+                  alt={item.name}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1 pr-4">
+                <div className="text-xs font-medium text-gray-900 truncate" title={item.name}>
+                  {item.name}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-medium text-[#1C1917] truncate" title={item.name}>
-                    {item.name}
-                  </div>
-                  <div className="text-[10px] text-[#78716C] font-mono">
-                    {item.originalWidth} &times; {item.originalHeight} px
-                  </div>
+                <div className="text-[10px] font-mono tabular-nums text-gray-500">
+                  {item.originalWidth}×{item.originalHeight} · {formatBytes(item.processedSize || item.originalSize)}
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[10px] pt-1 border-t border-[#EFECE3]">
-                <span className="text-[#A8A29E] font-mono">
-                  {formatBytes(item.processedSize || item.originalSize)}
-                </span>
-
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove(item.id);
-                  }}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 text-[#A8A29E] hover:text-[#1C1917] rounded transition-all cursor-pointer"
-                  title="Eliminar de la lista"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove(item.id);
+                }}
+                className="opacity-0 group-hover:opacity-100 absolute top-1.5 right-1.5 p-0.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded transition-all cursor-pointer"
+                title="Quitar archivo"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           );
         })}

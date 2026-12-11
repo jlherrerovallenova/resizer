@@ -6,11 +6,9 @@ import {
   Maximize2,
   Crop,
   Move,
-  Sliders,
   RotateCw,
   FlipHorizontal,
   FlipVertical,
-  Sparkles,
 } from 'lucide-react';
 
 interface ResizeControlsProps {
@@ -58,7 +56,6 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
 
   const handleRotate = () => {
     const nextRotation = ((options.rotation + 90) % 360) as 0 | 90 | 180 | 270;
-    // When rotating sideways, swap current target dimensions if aspect ratio is preserved
     onChange({
       ...options,
       rotation: nextRotation,
@@ -77,24 +74,21 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
   };
 
   return (
-    <div className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-5 shadow-[0_2px_12px_rgba(28,25,23,0.03)] space-y-5">
-      {/* Dimension controls */}
-      <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <label className="text-xs font-semibold text-[#1C1917] flex items-center space-x-1.5">
-            <Sliders className="w-3.5 h-3.5 text-[#C25E38]" />
-            <span>Dimensiones de la Imagen</span>
-          </label>
-
-          {/* Quick scale percentages */}
-          <div className="flex items-center space-x-1">
+    <div className="divide-y divide-gray-100">
+      {/* 1. Dimensiones */}
+      <div className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            Dimensiones
+          </h2>
+          <div className="flex items-center gap-1">
             {[25, 50, 75, 100, 150].map((pct) => (
               <button
                 key={pct}
                 type="button"
                 onClick={() => applyScalePercentage(pct)}
-                className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#F6F4EE] hover:bg-[#EFECE3] text-[#57534E] border border-[#E7E3D8] cursor-pointer transition-colors"
-                title={`Escalar al ${pct}%`}
+                className="px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-gray-100 hover:bg-gray-200 text-gray-600 cursor-pointer transition-colors"
+                title={`Escalar al ${pct}% del original`}
               >
                 {pct}%
               </button>
@@ -102,57 +96,51 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
           </div>
         </div>
 
-        {/* Input fields */}
-        <div className="grid grid-cols-[1fr,auto,1fr] gap-2.5 items-center">
+        <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-end">
           <div>
-            <div className="text-[11px] text-[#78716C] mb-1 flex justify-between">
-              <span>Anchura</span>
-              <span className="font-mono text-[#A8A29E]">px</span>
-            </div>
+            <label className="block text-[11px] font-medium text-gray-500 mb-1">
+              Ancho (px)
+            </label>
             <input
               type="number"
               min="1"
               max="15000"
               value={options.width || ''}
               onChange={(e) => handleWidthChange(parseInt(e.target.value) || 1)}
-              className="w-full bg-[#FBF9F5] border border-[#D8D4C8] focus:border-[#1C1917] focus:bg-[#FFFFFF] rounded-xl px-3 py-2 text-[#1C1917] font-mono text-sm focus:outline-none transition-colors"
+              className="w-full h-9 bg-gray-50 border border-gray-200 focus:border-blue-600 focus:bg-white rounded-lg px-2.5 text-gray-900 font-mono text-sm tabular-nums focus:outline-none transition-colors"
             />
           </div>
 
-          <div className="pt-5">
-            <button
-              type="button"
-              onClick={() => onChange({ ...options, keepAspectRatio: !options.keepAspectRatio })}
-              className={`p-2.5 rounded-xl border transition-all duration-200 cursor-pointer ${
-                options.keepAspectRatio
-                  ? 'bg-[#1C1917] text-[#F6F4EE] border-[#1C1917] shadow-2xs'
-                  : 'bg-[#F6F4EE] text-[#78716C] border-[#E7E3D8] hover:text-[#1C1917]'
-              }`}
-              title={options.keepAspectRatio ? 'Proporción fijada (bloqueada)' : 'Proporción libre'}
-            >
-              {options.keepAspectRatio ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onChange({ ...options, keepAspectRatio: !options.keepAspectRatio })}
+            className={`h-9 w-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
+              options.keepAspectRatio
+                ? 'bg-blue-50 text-blue-600 border-blue-200'
+                : 'bg-white text-gray-400 border-gray-200 hover:text-gray-700'
+            }`}
+            title={options.keepAspectRatio ? 'Proporción bloqueada' : 'Proporción libre'}
+          >
+            {options.keepAspectRatio ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+          </button>
 
           <div>
-            <div className="text-[11px] text-[#78716C] mb-1 flex justify-between">
-              <span>Altura</span>
-              <span className="font-mono text-[#A8A29E]">px</span>
-            </div>
+            <label className="block text-[11px] font-medium text-gray-500 mb-1">
+              Alto (px)
+            </label>
             <input
               type="number"
               min="1"
               max="15000"
               value={options.height || ''}
               onChange={(e) => handleHeightChange(parseInt(e.target.value) || 1)}
-              className="w-full bg-[#FBF9F5] border border-[#D8D4C8] focus:border-[#1C1917] focus:bg-[#FFFFFF] rounded-xl px-3 py-2 text-[#1C1917] font-mono text-sm focus:outline-none transition-colors"
+              className="w-full h-9 bg-gray-50 border border-gray-200 focus:border-blue-600 focus:bg-white rounded-lg px-2.5 text-gray-900 font-mono text-sm tabular-nums focus:outline-none transition-colors"
             />
           </div>
         </div>
 
-        {/* Quick Aspect Ratio Selector */}
-        <div className="mt-2.5 flex items-center space-x-1.5 overflow-x-auto pb-0.5">
-          <span className="text-[10px] text-[#78716C] uppercase font-mono mr-1">Ratios:</span>
+        <div className="flex items-center gap-1.5 pt-0.5">
+          <span className="text-[10px] font-mono uppercase text-gray-400 mr-0.5">Ratio</span>
           {[
             { label: '16:9', w: 16, h: 9 },
             { label: '4:3', w: 4, h: 3 },
@@ -164,7 +152,7 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
               key={r.label}
               type="button"
               onClick={() => applyAspectRatio(r.w, r.h)}
-              className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#F6F4EE] hover:bg-[#EFECE3] text-[#44403C] border border-[#E7E3D8] cursor-pointer transition-colors"
+              className="px-2 py-0.5 rounded text-[11px] font-mono bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 cursor-pointer transition-colors"
             >
               {r.label}
             </button>
@@ -172,181 +160,156 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
         </div>
       </div>
 
-      {/* Rotation & Flip Tools */}
-      <div>
-        <label className="text-xs font-semibold text-[#1C1917] block mb-2">
-          Orientación y Transformación
-        </label>
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={handleRotate}
-            className="p-2 rounded-xl border border-[#E7E3D8] bg-[#FBF9F5] hover:bg-[#F6F4EE] text-[#44403C] hover:text-[#1C1917] text-xs font-medium flex items-center justify-center space-x-1.5 transition-all duration-200 cursor-pointer"
-            title="Gira la imagen 90 grados en sentido horario"
-          >
-            <RotateCw className="w-3.5 h-3.5 text-[#C25E38]" />
-            <span>Rotar 90&deg; {options.rotation > 0 ? `(${options.rotation}&deg;)` : ''}</span>
-          </button>
+      {/* 2. Ajuste y Transformación */}
+      <div className="p-4 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+          Encuadre y Orientación
+        </h2>
 
-          <button
-            type="button"
-            onClick={() => onChange({ ...options, flipHorizontal: !options.flipHorizontal })}
-            className={`p-2 rounded-xl border text-xs font-medium flex items-center justify-center space-x-1.5 transition-all duration-200 cursor-pointer ${
-              options.flipHorizontal
-                ? 'border-[#1C1917] bg-[#1C1917] text-[#F6F4EE]'
-                : 'border-[#E7E3D8] bg-[#FBF9F5] hover:bg-[#F6F4EE] text-[#44403C]'
-            }`}
-            title="Voltea la imagen horizontalmente (efecto espejo)"
-          >
-            <FlipHorizontal className="w-3.5 h-3.5" />
-            <span>Espejo H</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onChange({ ...options, flipVertical: !options.flipVertical })}
-            className={`p-2 rounded-xl border text-xs font-medium flex items-center justify-center space-x-1.5 transition-all duration-200 cursor-pointer ${
-              options.flipVertical
-                ? 'border-[#1C1917] bg-[#1C1917] text-[#F6F4EE]'
-                : 'border-[#E7E3D8] bg-[#FBF9F5] hover:bg-[#F6F4EE] text-[#44403C]'
-            }`}
-            title="Voltea la imagen verticalmente"
-          >
-            <FlipVertical className="w-3.5 h-3.5" />
-            <span>Espejo V</span>
-          </button>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { id: 'contain', label: 'Ajustar', icon: Move },
+            { id: 'cover', label: 'Recortar', icon: Crop },
+            { id: 'stretch', label: 'Estirar', icon: Maximize2 },
+          ].map((mode) => {
+            const Icon = mode.icon;
+            const active = options.fitMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => onChange({ ...options, fitMode: mode.id as ResizeOptions['fitMode'] })}
+                className={`py-2 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  active
+                    ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
+                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{mode.label}</span>
+              </button>
+            );
+          })}
         </div>
-      </div>
 
-      {/* Composition mode */}
-      <div>
-        <label className="text-xs font-semibold text-[#1C1917] block mb-2">
-          Modo de Ajuste al Lienzo
-        </label>
-
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => onChange({ ...options, fitMode: 'contain' })}
-            className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center space-y-1 transition-all duration-200 cursor-pointer ${
-              options.fitMode === 'contain'
-                ? 'border-[#1C1917] bg-[#1C1917] text-[#F6F4EE] shadow-2xs'
-                : 'border-[#E7E3D8] bg-[#FBF9F5] text-[#57534E] hover:text-[#1C1917] hover:bg-[#F6F4EE]'
-            }`}
-          >
-            <Move className="w-3.5 h-3.5" />
-            <span>Ajustar (Sin cortar)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onChange({ ...options, fitMode: 'cover' })}
-            className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center space-y-1 transition-all duration-200 cursor-pointer ${
-              options.fitMode === 'cover'
-                ? 'border-[#1C1917] bg-[#1C1917] text-[#F6F4EE] shadow-2xs'
-                : 'border-[#E7E3D8] bg-[#FBF9F5] text-[#57534E] hover:text-[#1C1917] hover:bg-[#F6F4EE]'
-            }`}
-          >
-            <Crop className="w-3.5 h-3.5" />
-            <span>Rellenar y Recortar</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onChange({ ...options, fitMode: 'stretch' })}
-            className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center space-y-1 transition-all duration-200 cursor-pointer ${
-              options.fitMode === 'stretch'
-                ? 'border-[#1C1917] bg-[#1C1917] text-[#F6F4EE] shadow-2xs'
-                : 'border-[#E7E3D8] bg-[#FBF9F5] text-[#57534E] hover:text-[#1C1917] hover:bg-[#F6F4EE]'
-            }`}
-          >
-            <Maximize2 className="w-3.5 h-3.5" />
-            <span>Estirar</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Safety padding and canvas color */}
-      {options.fitMode === 'contain' && (
-        <div className="bg-[#FBF9F5] border border-[#E7E3D8] rounded-xl p-3.5 space-y-3">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-[#44403C] font-medium">Margen interior (lienzo):</span>
-            <span className="font-mono text-[#C25E38] font-bold">{options.paddingPercent}%</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="30"
-            step="1"
-            value={options.paddingPercent}
-            onChange={(e) => onChange({ ...options, paddingPercent: parseInt(e.target.value) || 0 })}
-            className="w-full cursor-pointer"
-          />
-
-          <div>
-            <div className="text-[11px] font-medium text-[#78716C] mb-1.5">
-              Color de fondo sobrante
+        {options.fitMode === 'contain' && (
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-600 font-medium">Margen interior</span>
+              <span className="font-mono tabular-nums text-blue-600 font-semibold">
+                {options.paddingPercent}%
+              </span>
             </div>
-            <div className="flex items-center space-x-2">
+            <input
+              type="range"
+              min="0"
+              max="30"
+              step="1"
+              value={options.paddingPercent}
+              onChange={(e) => onChange({ ...options, paddingPercent: parseInt(e.target.value) || 0 })}
+              className="w-full cursor-pointer"
+            />
+
+            <div className="flex items-center gap-1.5 pt-0.5">
               <button
                 type="button"
                 onClick={() => onChange({ ...options, paddingColor: 'transparent' })}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border flex items-center justify-center space-x-1.5 cursor-pointer transition-all duration-200 ${
+                className={`flex-1 py-1.5 px-2 rounded-md text-[11px] font-medium border flex items-center justify-center gap-1.5 cursor-pointer ${
                   options.paddingColor === 'transparent'
-                    ? 'border-[#1C1917] bg-[#FFFFFF] text-[#1C1917] shadow-2xs font-semibold'
-                    : 'border-[#E7E3D8] bg-[#FBF9F5] text-[#78716C] hover:text-[#1C1917]'
+                    ? 'border-blue-600 bg-white text-gray-900 shadow-2xs'
+                    : 'border-gray-200 bg-white text-gray-600'
                 }`}
               >
-                <div className="w-3.5 h-3.5 rounded border border-[#D8D4C8] bg-transparency-grid" />
-                <span>Transparente</span>
+                <span className="w-3 h-3 rounded-xs border border-gray-300 bg-transparency-grid" />
+                <span>Transp.</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onChange({ ...options, paddingColor: '#ffffff' })}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border flex items-center justify-center space-x-1.5 cursor-pointer transition-all duration-200 ${
+                className={`flex-1 py-1.5 px-2 rounded-md text-[11px] font-medium border flex items-center justify-center gap-1.5 cursor-pointer ${
                   options.paddingColor === '#ffffff'
-                    ? 'border-[#1C1917] bg-[#FFFFFF] text-[#1C1917] shadow-2xs font-semibold'
-                    : 'border-[#E7E3D8] bg-[#FBF9F5] text-[#78716C] hover:text-[#1C1917]'
+                    ? 'border-blue-600 bg-white text-gray-900 shadow-2xs'
+                    : 'border-gray-200 bg-white text-gray-600'
                 }`}
               >
-                <div className="w-3.5 h-3.5 rounded border border-[#D8D4C8] bg-white" />
-                <span>Blanco Puro</span>
+                <span className="w-3 h-3 rounded-xs border border-gray-300 bg-white" />
+                <span>Blanco</span>
               </button>
 
-              <div className="flex items-center space-x-1 bg-[#FFFFFF] border border-[#E7E3D8] rounded-lg px-2 py-1">
+              <label
+                className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-md px-2 py-1 cursor-pointer"
+                title="Color personalizado"
+              >
                 <input
                   type="color"
                   value={options.paddingColor === 'transparent' ? '#ffffff' : options.paddingColor}
                   onChange={(e) => onChange({ ...options, paddingColor: e.target.value })}
-                  className="w-4 h-4 rounded cursor-pointer bg-transparent border-0"
-                  title="Color personalizado"
+                  className="w-4 h-4 rounded cursor-pointer bg-transparent border-0 p-0"
                 />
-                <span className="text-[11px] font-mono text-[#78716C]">
+                <span className="text-[11px] font-mono text-gray-500">
                   {options.paddingColor === 'transparent' ? 'Color' : options.paddingColor}
                 </span>
-              </div>
+              </label>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Target export format (Universal Conversion) */}
-      <div>
-        <label className="text-xs font-semibold text-[#1C1917] block mb-2">
-          Convertir Formato
-        </label>
+        <div className="grid grid-cols-3 gap-1.5">
+          <button
+            type="button"
+            onClick={handleRotate}
+            className="h-8 px-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            title="Rotar 90 grados"
+          >
+            <RotateCw className="w-3.5 h-3.5 text-gray-500" />
+            <span>Rotar{options.rotation > 0 ? ` ${options.rotation}°` : ''}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChange({ ...options, flipHorizontal: !options.flipHorizontal })}
+            className={`h-8 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              options.flipHorizontal
+                ? 'border-blue-600 bg-blue-50 text-blue-700'
+                : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+            }`}
+          >
+            <FlipHorizontal className="w-3.5 h-3.5" />
+            <span>Voltear H</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChange({ ...options, flipVertical: !options.flipVertical })}
+            className={`h-8 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              options.flipVertical
+                ? 'border-blue-600 bg-blue-50 text-blue-700'
+                : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+            }`}
+          >
+            <FlipVertical className="w-3.5 h-3.5" />
+            <span>Voltear V</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 3. Formato y Compresión */}
+      <div className="p-4 space-y-3.5">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+          Formato de Salida
+        </h2>
 
         <div className="grid grid-cols-4 gap-1.5">
           {(
             [
-              { format: 'image/jpeg', label: 'JPG / JPEG', note: 'Universal' },
-              { format: 'image/png', label: 'PNG', note: 'Transparente' },
-              { format: 'image/webp', label: 'WebP', note: 'Web ligera' },
-              { format: 'image/avif', label: 'AVIF', note: 'Máx. compresión' },
-              { format: 'image/x-icon', label: 'ICO', note: 'Favicon' },
-              { format: 'image/svg+xml', label: 'SVG', note: 'Vector Wrap' },
-              { format: 'image/bmp', label: 'BMP', note: 'Bitmap' },
+              { format: 'image/jpeg', label: 'JPG' },
+              { format: 'image/png', label: 'PNG' },
+              { format: 'image/webp', label: 'WebP' },
+              { format: 'image/avif', label: 'AVIF' },
+              { format: 'image/x-icon', label: 'ICO' },
+              { format: 'image/svg+xml', label: 'SVG' },
+              { format: 'image/bmp', label: 'BMP' },
             ] as const
           ).map((item) => {
             const isSelected = options.format === item.format;
@@ -355,53 +318,48 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
                 key={item.format}
                 type="button"
                 onClick={() => onChange({ ...options, format: item.format as OutputFormat })}
-                className={`py-2 px-1 rounded-xl border text-center transition-all duration-200 cursor-pointer ${
+                className={`h-8 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
                   isSelected
-                    ? 'border-[#1C1917] bg-[#1C1917] text-[#F6F4EE] shadow-2xs'
-                    : 'border-[#E7E3D8] bg-[#FBF9F5] text-[#57534E] hover:text-[#1C1917] hover:bg-[#F6F4EE]'
+                    ? 'border-blue-600 bg-blue-600 text-white shadow-2xs'
+                    : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                 }`}
               >
-                <div className="text-xs font-bold leading-tight">{item.label}</div>
-                <div className={`text-[9px] leading-tight mt-0.5 ${isSelected ? 'text-[#D8D4C8]' : 'text-[#A8A29E]'}`}>
-                  {item.note}
-                </div>
+                {item.label}
               </button>
             );
           })}
         </div>
-      </div>
 
-      {/* Quality and Sharpen */}
-      <div className="space-y-3.5 pt-1 border-t border-[#EFECE3]">
-        {options.format !== 'image/png' && options.format !== 'image/x-icon' && options.format !== 'image/svg+xml' && (
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[#57534E] font-medium">Calidad de compresión:</span>
-              <span className="font-mono text-[#1C1917] font-semibold">{Math.round(options.quality * 100)}%</span>
+        {options.format !== 'image/png' &&
+          options.format !== 'image/x-icon' &&
+          options.format !== 'image/svg+xml' && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-gray-600 font-medium">Calidad</span>
+                <span className="font-mono tabular-nums text-gray-900 font-semibold">
+                  {Math.round(options.quality * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min="0.1"
+                max="1.0"
+                step="0.05"
+                value={options.quality}
+                onChange={(e) => onChange({ ...options, quality: parseFloat(e.target.value) || 0.9 })}
+                className="w-full cursor-pointer"
+              />
             </div>
-            <input
-              type="range"
-              min="0.1"
-              max="1.0"
-              step="0.05"
-              value={options.quality}
-              onChange={(e) => onChange({ ...options, quality: parseFloat(e.target.value) || 0.9 })}
-              className="w-full cursor-pointer"
-            />
-          </div>
-        )}
+          )}
 
-        <div>
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-[#57534E] font-medium">Límite de peso en KB (opcional):</span>
-            <span className="text-xs font-mono text-[#78716C]">
-              {options.maxFileSizeKB ? `${options.maxFileSizeKB} KB` : 'Sin restricción'}
-            </span>
-          </div>
-          <div className="flex items-center space-x-2">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-xs text-gray-600 font-medium shrink-0">
+            Peso máx. (KB)
+          </label>
+          <div className="flex items-center gap-1.5">
             <input
               type="number"
-              placeholder="Ej: 200"
+              placeholder="Sin límite"
               min="5"
               max="25000"
               value={options.maxFileSizeKB || ''}
@@ -411,44 +369,41 @@ export const ResizeControls: React.FC<ResizeControlsProps> = ({
                   maxFileSizeKB: e.target.value ? parseInt(e.target.value) : undefined,
                 })
               }
-              className="w-full bg-[#FBF9F5] border border-[#D8D4C8] focus:border-[#1C1917] rounded-xl px-3 py-1.5 text-[#1C1917] font-mono text-xs focus:outline-none"
+              className="w-28 h-8 bg-gray-50 border border-gray-200 focus:border-blue-600 focus:bg-white rounded-lg px-2.5 text-gray-900 font-mono text-xs text-right focus:outline-none"
             />
             {options.maxFileSizeKB && (
               <button
                 type="button"
                 onClick={() => onChange({ ...options, maxFileSizeKB: undefined })}
-                className="text-xs text-[#78716C] hover:text-[#1C1917] px-2 py-1 rounded bg-[#EFECE3] cursor-pointer"
+                className="h-8 px-2 text-xs text-gray-500 hover:text-gray-900 bg-gray-100 rounded-lg cursor-pointer"
               >
-                Borrar
+                ×
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between p-3 rounded-xl bg-[#FBF9F5] border border-[#E7E3D8]">
-          <div className="pr-3">
-            <div className="text-xs font-semibold text-[#1C1917] flex items-center space-x-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#C25E38]" />
-              <span>Filtro de Nitidez Adaptativa</span>
-            </div>
-            <div className="text-[11px] text-[#78716C] mt-0.5">
-              Realza los bordes y el contraste al reducir imágenes a tamaños pequeños
-            </div>
+        <label className="flex items-center justify-between pt-1 cursor-pointer select-none">
+          <div>
+            <div className="text-xs font-medium text-gray-800">Nitidez al reducir</div>
+            <div className="text-[11px] text-gray-500">Mejora bordes en miniaturas y logos</div>
           </div>
           <button
             type="button"
+            role="switch"
+            aria-checked={options.sharpen}
             onClick={() => onChange({ ...options, sharpen: !options.sharpen })}
-            className={`w-9 h-5 flex items-center rounded-full p-0.5 cursor-pointer transition-colors duration-200 ease-in-out shrink-0 ${
-              options.sharpen ? 'bg-[#C25E38]' : 'bg-[#D8D4C8]'
+            className={`w-9 h-5 flex items-center rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+              options.sharpen ? 'bg-blue-600' : 'bg-gray-300'
             }`}
           >
             <div
-              className={`bg-white w-4 h-4 rounded-full shadow-xs transform transition-transform duration-200 ease-in-out ${
+              className={`bg-white w-4 h-4 rounded-full shadow-xs transform transition-transform ${
                 options.sharpen ? 'translate-x-4' : 'translate-x-0'
               }`}
             />
           </button>
-        </div>
+        </label>
       </div>
     </div>
   );

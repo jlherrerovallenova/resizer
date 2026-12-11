@@ -1,27 +1,24 @@
 import React, { useState } from 'react';
-import {
-  Download,
-  Loader2,
-  Copy,
-  Check,
-  Eye,
-} from 'lucide-react';
-import { formatBytes, getExtension } from '../utils/resizer';
+import { Loader2, Copy, Check, Building2 } from 'lucide-react';
+import { getExtension } from '../utils/resizer';
+import { PortalSimulator } from './PortalSimulator';
 import type { OutputFormat } from '../types';
+
+type CanvasTab = 'result' | 'original' | 'portals';
+type ZoomMode = 'fit' | 1 | 2 | 4;
 
 interface PreviewInspectorProps {
   originalUrl?: string;
   originalWidth: number;
   originalHeight: number;
-  originalSize: number;
   processedUrl?: string;
   processedWidth?: number;
   processedHeight?: number;
-  processedSize?: number;
   isProcessing?: boolean;
-  filename: string;
   outputFormat: OutputFormat;
-  onDownload: () => void;
+  showPortalsTab?: boolean;
+  activeTab?: CanvasTab;
+  onTabChange?: (tab: CanvasTab) => void;
   onNotify?: (title: string, message?: string) => void;
 }
 
@@ -29,212 +26,188 @@ export const PreviewInspector: React.FC<PreviewInspectorProps> = ({
   originalUrl,
   originalWidth,
   originalHeight,
-  originalSize,
   processedUrl,
   processedWidth,
   processedHeight,
-  processedSize,
   isProcessing,
-  filename,
   outputFormat,
-  onDownload,
+  activeTab: controlledTab,
+  onTabChange,
   onNotify,
 }) => {
-  const [zoomLevel, setZoomLevel] = useState<number>(1);
-  const [showOriginal, setShowOriginal] = useState<boolean>(false);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [internalTab, setInternalTab] = useState<CanvasTab>('result');
+  const [zoom, setZoom] = useState<ZoomMode>('fit');
+  const [copied, setCopied] = useState(false);
+
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = onTabChange ?? setInternalTab;
 
   const ext = getExtension(outputFormat);
-  const baseName = filename.replace(/\.[^/.]+$/, '');
-  const downloadName = `${baseName}_${processedWidth || 0}x${processedHeight || 0}.${ext}`;
-
-  const savingsPct =
-    originalSize && processedSize
-      ? Math.round(((originalSize - processedSize) / originalSize) * 100)
-      : 0;
 
   const handleCopyDimensions = () => {
     if (processedWidth && processedHeight) {
       navigator.clipboard.writeText(`${processedWidth}x${processedHeight}`);
       setCopied(true);
-      if (onNotify) {
-        onNotify('Dimensiones copiadas', `${processedWidth} × ${processedHeight} px al portapapeles`);
-      }
+      onNotify?.('Dimensiones copiadas', `${processedWidth} × ${processedHeight} px`);
       setTimeout(() => setCopied(false), 2000);
     }
   };
 
   return (
-    <div className="bg-[#FDFCF9] border border-[#E7E3D8] rounded-2xl p-5 shadow-[0_2px_12px_rgba(28,25,23,0.03)] flex flex-col justify-between h-full">
-      <div>
-        {/* Top Control Bar */}
-        <div className="flex items-center justify-between mb-3 pb-3 border-b border-[#EFECE3]">
-          <div className="flex items-center space-x-2">
-            <Eye className="w-4 h-4 text-[#C25E38]" />
-            <h3 className="font-serif text-base font-semibold text-[#1C1917] tracking-tight">
-              Atril de Calibración Visual
-            </h3>
-            {isProcessing && (
-              <span className="flex items-center space-x-1 text-xs text-[#78716C]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C25E38]" />
-                <span>Submuestreando...</span>
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center space-x-1 bg-[#F6F4EE] p-1 rounded-xl border border-[#E7E3D8]">
-            <span className="text-[11px] text-[#78716C] mr-1.5 ml-1 font-medium">Lupa:</span>
-            {[1, 2, 4, 8].map((lvl) => (
-              <button
-                key={lvl}
-                onClick={() => setZoomLevel(lvl)}
-                className={`px-2 py-0.5 rounded text-[11px] font-mono cursor-pointer transition-colors duration-150 ${
-                  zoomLevel === lvl
-                    ? 'bg-[#1C1917] text-[#F6F4EE] font-semibold shadow-2xs'
-                    : 'text-[#78716C] hover:text-[#1C1917]'
-                }`}
-                title={`Aumento ${lvl * 100}%`}
-              >
-                {lvl}x
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* View mode toggle */}
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center space-x-1">
-            <button
-              onClick={() => setShowOriginal(false)}
-              className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-all duration-150 ${
-                !showOriginal
-                  ? 'bg-[#1C1917] text-[#F6F4EE] shadow-2xs font-semibold'
-                  : 'bg-[#FBF9F5] text-[#78716C] hover:text-[#1C1917] border border-[#E7E3D8]'
-              }`}
-            >
-              Resultado Procesado
-            </button>
-            <button
-              onClick={() => setShowOriginal(true)}
-              className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-all duration-150 ${
-                showOriginal
-                  ? 'bg-[#1C1917] text-[#F6F4EE] shadow-2xs font-semibold'
-                  : 'bg-[#FBF9F5] text-[#78716C] hover:text-[#1C1917] border border-[#E7E3D8]'
-              }`}
-            >
-              Imagen Original
-            </button>
-          </div>
-
-          {/* Quick copy dimension button */}
+    <div className="flex-1 min-h-0 flex flex-col bg-[#F3F4F6]">
+      {/* Canvas Top Toolbar */}
+      <div className="h-11 px-4 bg-white border-b border-gray-200 flex items-center justify-between gap-3 shrink-0">
+        {/* View switch */}
+        <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-lg">
           <button
-            onClick={handleCopyDimensions}
-            className="flex items-center space-x-1 text-[11px] text-[#78716C] hover:text-[#1C1917] px-2 py-1 rounded bg-[#F6F4EE] border border-[#E7E3D8] cursor-pointer transition-colors"
-            title="Copiar dimensiones al portapapeles"
+            type="button"
+            onClick={() => setActiveTab('result')}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              activeTab === 'result'
+                ? 'bg-white text-gray-900 shadow-2xs font-semibold'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
           >
-            {copied ? <Check className="w-3 h-3 text-[#C25E38]" /> : <Copy className="w-3 h-3" />}
-            <span className="font-mono">{processedWidth || 0} &times; {processedHeight || 0}</span>
+            Resultado
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('original')}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              activeTab === 'original'
+                ? 'bg-white text-gray-900 shadow-2xs font-semibold'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Original
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('portals')}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              activeTab === 'portals'
+                ? 'bg-white text-gray-900 shadow-2xs font-semibold'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <Building2 className="w-3.5 h-3.5 text-blue-600" />
+            <span>Portales</span>
           </button>
         </div>
 
-        {/* Canvas Viewport Frame */}
-        <div className="relative w-full h-64 sm:h-76 rounded-xl border border-[#E7E3D8] overflow-auto bg-transparency-grid flex items-center justify-center p-4">
-          {isProcessing ? (
-            <div className="flex flex-col items-center justify-center space-y-2 text-[#78716C]">
-              <Loader2 className="w-6 h-6 animate-spin text-[#C25E38]" />
-              <span className="text-xs">Aplicando interpolación de alta nitidez...</span>
-            </div>
-          ) : showOriginal ? (
-            originalUrl ? (
-              <div
-                style={{
-                  transform: `scale(${zoomLevel})`,
-                  transformOrigin: 'center center',
-                  transition: 'transform 0.15s ease-out',
-                }}
-                className="max-w-full max-h-full flex items-center justify-center"
-              >
-                <img
-                  src={originalUrl}
-                  alt="Original"
-                  className="max-w-full max-h-full object-contain pointer-events-none"
-                  style={{ imageRendering: zoomLevel > 2 ? 'pixelated' : 'auto' }}
-                />
-              </div>
-            ) : null
-          ) : processedUrl ? (
-            <div
-              style={{
-                transform: `scale(${zoomLevel})`,
-                transformOrigin: 'center center',
-                transition: 'transform 0.15s ease-out',
-              }}
-              className="flex items-center justify-center shadow-xs"
-            >
-              <img
-                src={processedUrl}
-                alt="Procesado"
-                className="object-contain pointer-events-none"
-                style={{
-                  width: `${processedWidth}px`,
-                  height: `${processedHeight}px`,
-                  imageRendering: zoomLevel > 2 ? 'pixelated' : 'auto',
-                }}
-              />
-            </div>
-          ) : (
-            <div className="text-xs text-[#A8A29E]">Sin imagen disponible para calibrar</div>
+        {/* Status + Zoom + Dimensions */}
+        <div className="flex items-center gap-2">
+          {isProcessing && (
+            <span className="hidden sm:flex items-center gap-1.5 text-xs text-gray-500 mr-1">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+              <span>Procesando…</span>
+            </span>
           )}
 
-          {/* Watermark badge on bottom right */}
-          <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-[#FDFCF9]/95 backdrop-blur-sm border border-[#E7E3D8] text-[10px] font-mono text-[#57534E] shadow-2xs">
-            {showOriginal
-              ? `${originalWidth} \u00D7 ${originalHeight} px`
-              : `${processedWidth || 0} \u00D7 ${processedHeight || 0} px &middot; ${ext.toUpperCase()}`}
-          </div>
+          {activeTab !== 'portals' && (
+            <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded-lg">
+              {(
+                [
+                  { id: 'fit', label: 'Ajustar' },
+                  { id: 1, label: '100%' },
+                  { id: 2, label: '200%' },
+                  { id: 4, label: '400%' },
+                ] as const
+              ).map((z) => (
+                <button
+                  key={String(z.id)}
+                  type="button"
+                  onClick={() => setZoom(z.id)}
+                  className={`px-2 py-1 rounded-md text-[11px] font-mono tabular-nums transition-colors cursor-pointer ${
+                    zoom === z.id
+                      ? 'bg-white text-gray-900 shadow-2xs font-semibold'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {z.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleCopyDimensions}
+            className="hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-gray-100 hover:bg-gray-200/80 text-gray-700 text-[11px] font-mono tabular-nums cursor-pointer transition-colors"
+            title="Copiar dimensiones"
+          >
+            {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3 text-gray-500" />}
+            <span>
+              {processedWidth || 0}×{processedHeight || 0} {ext.toUpperCase()}
+            </span>
+          </button>
         </div>
       </div>
 
-      {/* Metrics and Action */}
-      <div className="mt-4 pt-3 border-t border-[#EFECE3]">
-        <div className="grid grid-cols-2 gap-2.5 mb-3.5 text-xs">
-          <div className="bg-[#FBF9F5] p-3 rounded-xl border border-[#E7E3D8]">
-            <span className="text-[#78716C] block text-[11px] mb-0.5 font-medium">Archivo Original</span>
-            <span className="text-[#1C1917] font-mono font-medium">
-              {originalWidth} &times; {originalHeight} px
-            </span>
-            <div className="text-[#78716C] font-mono text-[11px] mt-0.5">
-              {formatBytes(originalSize)}
+      {/* Main Viewport */}
+      {activeTab === 'portals' ? (
+        <div className="flex-1 min-h-0 overflow-auto p-5 sm:p-6">
+          <PortalSimulator processedUrl={processedUrl} />
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 relative overflow-auto bg-transparency-grid flex items-center justify-center p-6 sm:p-8">
+          {isProcessing && !processedUrl ? (
+            <div className="flex flex-col items-center gap-2 text-gray-500">
+              <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+              <span className="text-xs font-medium">Procesando imagen…</span>
             </div>
-          </div>
+          ) : activeTab === 'original' ? (
+            originalUrl ? (
+              <img
+                src={originalUrl}
+                alt="Original"
+                className={
+                  zoom === 'fit'
+                    ? 'max-w-full max-h-full object-contain shadow-md ring-1 ring-black/5 bg-white/0'
+                    : 'max-w-none shadow-md ring-1 ring-black/5'
+                }
+                style={
+                  zoom === 'fit'
+                    ? undefined
+                    : {
+                        width: `${originalWidth * zoom}px`,
+                        height: `${originalHeight * zoom}px`,
+                        imageRendering: zoom > 1 ? 'pixelated' : 'auto',
+                      }
+                }
+              />
+            ) : null
+          ) : processedUrl ? (
+            <img
+              src={processedUrl}
+              alt="Resultado"
+              className={
+                zoom === 'fit'
+                  ? 'max-w-full max-h-full object-contain shadow-md ring-1 ring-black/5'
+                  : 'max-w-none shadow-md ring-1 ring-black/5'
+              }
+              style={
+                zoom === 'fit'
+                  ? undefined
+                  : {
+                      width: `${(processedWidth || 0) * zoom}px`,
+                      height: `${(processedHeight || 0) * zoom}px`,
+                      imageRendering: zoom > 1 ? 'pixelated' : 'auto',
+                    }
+              }
+            />
+          ) : (
+            <div className="text-xs text-gray-400">Sin vista previa disponible</div>
+          )}
 
-          <div className="bg-[#FBF9F5] p-3 rounded-xl border border-[#E7E3D8]">
-            <div className="flex items-center justify-between">
-              <span className="text-[#1C1917] block text-[11px] mb-0.5 font-semibold">Salida Optimizada</span>
-              {savingsPct > 0 && (
-                <span className="text-[10px] text-[#C25E38] bg-[#C25E38]/10 px-1.5 py-0.2 rounded font-mono font-semibold border border-[#C25E38]/20">
-                  -{savingsPct}%
-                </span>
-              )}
-            </div>
-            <span className="text-[#1C1917] font-mono font-medium">
-              {processedWidth || 0} &times; {processedHeight || 0} px
-            </span>
-            <div className="text-[#1C1917] font-mono text-[11px] font-medium mt-0.5">
-              {formatBytes(processedSize || 0)}
-            </div>
+          {/* Subtle bottom-right resolution pill */}
+          <div className="fixed lg:absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-white/90 backdrop-blur-xs border border-gray-200 text-[11px] font-mono tabular-nums text-gray-700 shadow-xs pointer-events-none">
+            {activeTab === 'original'
+              ? `Original · ${originalWidth} × ${originalHeight} px`
+              : `${processedWidth || 0} × ${processedHeight || 0} px · ${ext.toUpperCase()}`}
           </div>
         </div>
-
-        <button
-          onClick={onDownload}
-          disabled={!processedUrl || isProcessing}
-          className="w-full py-2.5 px-4 rounded-xl bg-[#1C1917] hover:bg-[#2E2A27] disabled:opacity-40 text-[#F6F4EE] font-medium text-xs transition-all duration-200 shadow-xs flex items-center justify-center space-x-2 cursor-pointer active:scale-[0.98]"
-        >
-          <Download className="w-3.5 h-3.5 text-[#C25E38]" />
-          <span>Descargar {downloadName}</span>
-        </button>
-      </div>
+      )}
     </div>
   );
 };
